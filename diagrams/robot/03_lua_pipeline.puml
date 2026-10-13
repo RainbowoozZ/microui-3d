@@ -1,0 +1,35 @@
+@startuml 03_lua_pipeline
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #556677
+skinparam sequenceMessageAlign center
+
+title Lua → C 绑定 → arm → 事件输出的调用时序
+
+actor "demo.lua" as lua
+participant "headless_main" as head
+participant "lua_bind" as bind
+participant "arm" as arm
+participant "kinematics" as kin
+participant "stdout" as out
+
+lua -> head : luaL_dofile(script)
+head -> bind : lua_bind_set_arm(&arm)
+head -> bind : luaL_requiref("arm")
+lua -> bind : arm.move_pose(x,y,z)
+bind -> arm : arm_log_input("arm.move_pose(…)")
+arm -> out : "# [input] …"
+bind -> arm : arm_move_pose(target)
+arm -> kin : ik_solve_position
+kin --> arm : q_out / err
+alt 可达
+  loop 每个时间片（dt）
+    arm -> kin : jacobian_linear / fk_keypoints
+    arm -> out : "[state] q=[…]"（每片）
+    arm -> out : "motion / keypoints(world)"（debug 开）
+  end
+else 不可达
+  arm -> out : "# [ik] unreachable, residual=…"
+end
+lua --> head : 脚本执行结束
+@enduml

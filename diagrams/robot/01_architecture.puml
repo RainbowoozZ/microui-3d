@@ -1,0 +1,46 @@
+@startuml 01_architecture
+!theme plain
+skinparam componentStyle rectangle
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #556677
+skinparam component {
+  BackgroundColor #EEF3FA
+  BorderColor #2C5F8A
+}
+skinparam package {
+  BackgroundColor #F7F7F7
+  BorderColor #999999
+}
+
+title 机械臂 Phase 1 —— 分层架构（纯逻辑 / IO / 组合根）
+
+package "纯逻辑层（零依赖，可 UT，无 IO）" {
+  component "math4" as math <<vec3 / 列主序 mat4 / quat>>
+  component "robot" as robot <<DH 关节模型 + 内建 6-DOF>>
+  component "kinematics" as kin <<FK / Jacobian / IK(DLS)>>
+  component "arm" as arm <<运动引擎：插值 + 事件日志（sink 注入）>>
+}
+
+package "IO / 脚本层" {
+  component "lua_bind" as lua <<把 arm 暴露成 Lua `arm` 模块>>
+  component "headless_main" as head <<main + printf sink>>
+  component "Lua 5.4 (vendored)" as vm <<third_party/lua，内嵌>>
+}
+
+head ..> lua : luaL_requiref("arm")
+head ..> vm  : newstate / dofile
+head ..> arm : set_output(printf sink)
+lua ..> arm : home / set_joint / move_pose / step / …
+arm ..> kin : fk_keypoints / jacobian / ik_solve
+arm ..> robot : 读取/写入 q、限位、home
+kin ..> robot : DH 参数
+kin ..> math : 矩阵 / 向量
+robot ..> math : (类型)
+arm ..> math : (类型)
+
+note right of arm
+  arm 不直接 printf：日志走注入的 sink。
+  测试时代入计数函数 → 引擎本身保持可测。
+  事件 = 输入逻辑 + 每时间片的 状态/关键点/运动。
+end note
+@enduml

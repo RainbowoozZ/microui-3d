@@ -1,0 +1,4 @@
+== unit tests: 150 passed, 0 failed ==
+bench mat4_mul   : 2000000 iter, 0.350 s, 5.71 M ops/s, 175.0 ns/op
+bench quat_slerp : 1000000 iter, 0.104 s, 9.62 M ops/s, 104.0 ns/op
+bench fk_ee      : 1000000 iter, 5.112 s, 0.20 M ops/s, 5112.0 ns/op

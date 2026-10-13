@@ -4,6 +4,8 @@
 Produces:
     bin/microui_3d_demo.exe   -- 3D scene (cube/cone/axes) + microui overlay (needs SDL2)
     bin/microui_3d_test.exe   -- 3D unit tests + micro-benchmarks (no SDL2)
+    bin/robot_headless.exe    -- Lua-driven headless robot arm (embedded Lua 5.4)
+    bin/robot_test.exe        -- robot unit tests + micro-benchmarks (no Lua)
 
 Toolchain discovery (Windows):
   * GCC   : $CC, else D:/msys64/ucrt64/bin/gcc.exe, else `gcc`.
@@ -18,6 +20,8 @@ Usage:
     python scripts/build.py            # build all
     python scripts/build.py 3d         # build only the 3D demo
     python scripts/build.py test       # build + run the 3D unit tests & benchmarks
+    python scripts/build.py robot      # build only the robot headless runner
+    python scripts/build.py robot-test # build + run the robot unit tests
 """
 
 from __future__ import annotations
@@ -33,6 +37,10 @@ BIN = PROJECT_ROOT / "bin"
 
 EXAMPLES_3D = PROJECT_ROOT / "examples" / "3d"
 TESTS_3D = PROJECT_ROOT / "tests" / "3d"
+
+EXAMPLES_ROBOT = PROJECT_ROOT / "examples" / "robot"
+TESTS_ROBOT = PROJECT_ROOT / "tests" / "robot"
+LUA_SRC = PROJECT_ROOT / "third_party" / "lua" / "src"
 
 # The 3D demo is modular: one file per concern, stitched by main.c's registry.
 # Add/remove a module = add/remove its file here + one g_modules[] row in main.c.
@@ -58,6 +66,38 @@ TEST3D_SRCS = [
     EXAMPLES_3D / "camera.c",
     EXAMPLES_3D / "eventlog.c",
 ]
+
+# Robot arm pure modules (math/kinematics/motion engine) — no IO, no Lua.
+ROBOT_CORE_SRCS = [
+    EXAMPLES_ROBOT / "math4.c",
+    EXAMPLES_ROBOT / "robot.c",
+    EXAMPLES_ROBOT / "kinematics.c",
+    EXAMPLES_ROBOT / "arm.c",
+]
+
+# Embedded Lua 5.4 (vendored by scripts/fetch_lua.py). lua.c / luac.c are the
+# standalone interpreter/compiler mains, excluded from an embed.
+def lua_srcs() -> list[Path]:
+    return sorted(p for p in LUA_SRC.glob("*.c")
+                  if p.name not in ("lua.c", "luac.c"))
+
+
+HEADLESS_SRCS = [
+    *ROBOT_CORE_SRCS,
+    EXAMPLES_ROBOT / "lua_bind.c",
+    EXAMPLES_ROBOT / "headless_main.c",
+]
+
+
+def robot_test_srcs() -> list[Path]:
+    return [
+        TESTS_ROBOT / "test_runner.c",
+        TESTS_ROBOT / "test_math4.c",
+        TESTS_ROBOT / "test_robot.c",
+        TESTS_ROBOT / "test_kinematics.c",
+        TESTS_ROBOT / "test_arm.c",
+        *ROBOT_CORE_SRCS,
+    ]
 
 GCC_CANDIDATES = [
     Path(r"D:\msys64\ucrt64\bin\gcc.exe"),
@@ -158,6 +198,34 @@ def build_test(gcc: Path, env):
     return proc.returncode == 0
 
 
+def build_robot(gcc: Path, env):
+    """Build the Lua-embedded headless robot runner (bin/robot_headless.exe)."""
+    BIN.mkdir(parents=True, exist_ok=True)
+    exe = BIN / "robot_headless.exe"
+    cmd = [gcc, "-I", EXAMPLES_ROBOT, "-I", LUA_SRC,
+           "-Wall", "-Wextra", "-std=c11",
+           *HEADLESS_SRCS, *lua_srcs(), "-lm", "-o", exe]
+    return run([str(x) for x in cmd], env)
+
+
+def build_robot_test(gcc: Path, env):
+    """Build + run the dependency-free robot unit tests, capture output."""
+    BIN.mkdir(parents=True, exist_ok=True)
+    exe = BIN / "robot_test.exe"
+    cmd = [gcc, "-I", EXAMPLES_ROBOT, "-I", TESTS_ROBOT,
+           "-Wall", "-Wextra", "-std=c11",
+           *robot_test_srcs(), "-lm", "-o", exe]
+    if not run([str(x) for x in cmd], env):
+        return False
+    proc = subprocess.run([str(exe)], capture_output=True, text=True)
+    combined = (proc.stdout or "") + (proc.stderr or "")
+    out = TESTS_ROBOT / "output.txt"
+    out.write_text(combined, encoding="utf-8")
+    print(combined.strip())
+    print(f"[done] robot test output -> {out}")
+    return proc.returncode == 0
+
+
 def main() -> int:
     import os
 
@@ -180,6 +248,12 @@ def main() -> int:
     if target in ("all", "test"):
         print("[build] 3d unit tests")
         ok = build_test(gcc, env) and ok
+    if target in ("all", "robot"):
+        print("[build] robot headless runner (embedded Lua)")
+        ok = build_robot(gcc, env) and ok
+    if target in ("all", "robot-test"):
+        print("[build] robot unit tests")
+        ok = build_robot_test(gcc, env) and ok
 
     print("[done] build " + ("succeeded" if ok else "failed"))
     return 0 if ok else 1

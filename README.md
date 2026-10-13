@@ -19,6 +19,11 @@ microui 负责 2D 覆盖层（相机切换 / 转速滑条 / 坐标轴开关）+ 
 | 🔧 编译脚本 | [`scripts/build.py`](scripts/build.py) |
 | 🔧 拉 SDL2 脚本 | [`scripts/fetch_sdl.py`](scripts/fetch_sdl.py) |
 | 🔧 渲染 puml→svg / 生成 Web 页 | [`scripts/render_diagrams.py`](scripts/render_diagrams.py) · [`scripts/build_site_3d.py`](scripts/build_site_3d.py) |
+| 🤖 机械臂 Phase 1（Lua 驱动 headless + 事件日志） | [`examples/robot/`](examples/robot/) |
+| 🧪 机械臂单元测试 + 微基准（150 例） | [`tests/robot/`](tests/robot/) |
+| 🖼️ 机械臂 4 张 PlantUML 架构图 | [`diagrams/robot/`](diagrams/robot/) |
+| 📄 机械臂 Web 文档页 + 需求台账 | [`docs/robot/index.html`](docs/robot/index.html) · [`docs/robot/requirements.md`](docs/robot/requirements.md) |
+| 🔧 拉 Lua 5.4 / 生成机械臂文档页 | [`scripts/fetch_lua.py`](scripts/fetch_lua.py) · [`scripts/build_site_robot.py`](scripts/build_site_robot.py) |
 
 ## 核心架构原则
 
@@ -44,6 +49,31 @@ python scripts/build.py test            # 只编 + 跑单元测试/微基准
 ./bin/microui_3d_demo.exe               # ESC 退出鼠标锁定，关窗退出
 ```
 
+## 机械臂 Phase 1（Lua 驱动 headless）
+
+纯命令行、无窗口的 6-DOF 机械臂仿真：用一段 **Lua 脚本**驱动机械臂动作，执行过程记录为
+**事件日志**（输入逻辑 + 每个时间片各关键点的**世界坐标** + **运动信息**），`arm.debug(bool)` 开关调试。
+
+```bash
+# 拉真 Lua 5.4（vendor 到 third_party/lua，首次）
+python scripts/fetch_lua.py
+
+# 编译 headless 执行器（内嵌 Lua）+ 单元测试
+python scripts/build.py robot           # -> bin/robot_headless.exe
+python scripts/build.py robot-test      # 150 例 UT + 微基准 -> tests/robot/output.txt
+
+# 运行：加载一段 Lua 脚本让机械臂执行动作
+./bin/robot_headless.exe examples/robot/scripts/demo.lua
+```
+
+Lua 侧暴露 `arm` 模块（关节号 1-based）：`arm.home()` / `arm.set_joint(i, q)` /
+`arm.set_q{…}` / `arm.move_joint(i, q)` / `arm.move_q{…}` / `arm.move_pose(x,y,z)`（IK 逆解）/
+`arm.step()` / `arm.where()` / `arm.debug(bool)` / `arm.speed(v)` / `arm.dt(s)`。
+逆解采用阻尼最小二乘（DLS），带关节限位；不可达目标会记录残差并返回失败。
+
+> 纯逻辑层（`math4` / `robot` / `kinematics` / `arm`）零依赖、零 IO：脱离 Lua 直接可测；
+> `arm` 的事件日志走注入的 sink，默认 `printf`，测试里换成计数函数。
+
 > **操作**：点击 3D 区域（左上角面板之外）进入自由视角——`W/A/S/D` 移动、鼠标转头，
 > `ESC` 退出锁定；左上角面板可切换 透视/顶视/前视/侧视/自由 相机。microui 自带字体图集
 > `atlas.inl` 只有 ASCII 字形，所以面板文案用英文。
@@ -55,9 +85,11 @@ python scripts/build.py test            # 只编 + 跑单元测试/微基准
 ## 重新生成图表与文档页
 
 ```bash
-python scripts/build.py test          # 跑 UT + 微基准 -> tests/3d/output.txt
-python scripts/render_diagrams.py     # diagrams/3d/*.puml -> *.svg
-python scripts/build_site_3d.py       # 从模板 + puml + 测试输出生成 docs/3d/index.html
+python scripts/build.py test           # 跑 3D UT + 微基准 -> tests/3d/output.txt
+python scripts/build.py robot-test     # 跑机器人 UT + 微基准 -> tests/robot/output.txt
+python scripts/render_diagrams.py      # diagrams/**/*.puml -> *.svg（含 robot/）
+python scripts/build_site_3d.py        # 生成 docs/3d/index.html
+python scripts/build_site_robot.py     # 生成 docs/robot/index.html
 ```
 
 > ⚠️ Windows 中文环境 JVM 默认 GBK，`render_diagrams.py` 已自动带
@@ -84,12 +116,18 @@ microui-3d/
 ├── microui/                  # rxi/microui v2.01（vendored / 见上转 submodule）
 ├── examples/3d/              # 模块化 3D demo（math3d/camera/eventlog/metrics/
 │                             #   renderer/scene/ui + main 组合根 + module.h）
+├── examples/robot/           # 机械臂：math4/robot/kinematics/arm（纯逻辑）
+│                             #   + lua_bind/headless_main（IO）+ scripts/demo.lua
 ├── tests/3d/                 # 单元测试 + 微基准（零依赖，42 例）
-├── scripts/                  # build / fetch_sdl / render / build_site_3d
+├── tests/robot/              # 机械臂单元测试 + 微基准（150 例）
+├── scripts/                  # build / fetch_sdl / fetch_lua / render /
+│                             #   build_site_3d / build_site_robot
 ├── diagrams/3d/              # 架构 5 图（*.puml + *.svg）
+├── diagrams/robot/           # 机械臂架构 4 图（*.puml + *.svg）
 ├── docs/3d/                  # index.html + site.template.html + requirements.md
+├── docs/robot/               # 同上（机械臂）
 ├── bin/                      # 编译产物（gitignore）
-└── third_party/              # 下载的 SDL2（gitignore）
+└── third_party/              # 下载的 SDL2 / Lua（gitignore）
 ```
 
 ## License

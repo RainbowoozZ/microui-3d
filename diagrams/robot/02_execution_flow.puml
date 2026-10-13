@@ -1,0 +1,29 @@
+@startuml 02_execution_flow
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #556677
+skinparam ActivityBackgroundColor #EEF3FA
+skinparam ActivityBorderColor #2C5F8A
+skinparam ActivityFontSize 13
+
+title 机械臂执行流：Lua 命令 → 运动引擎 → 事件日志（headless）
+
+start
+:Lua 调用 arm.move_pose(x,y,z)（脚本层）;
+:记录 [input] 行（执行逻辑）;
+:ik_solve_position 逆解目标位点;
+if (目标可达?) then (是)
+  :设置 target = 钳位(q_out);
+  :arm_step_once 按 speed·dt 逐时间片推进;
+  note right
+    每个时间片 = arm.dt 秒；
+    debug=true 额外输出关键点世界坐标
+    + 关节速度 / 末端线速度。
+  end note
+  :每片记录 [state]，debug 开再追加 keypoints + motion;
+else (否)
+  :记录 [ik] 不可达 + 残差;
+endif
+:脚本继续下一句命令;
+stop
+@enduml

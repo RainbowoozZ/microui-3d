@@ -1,0 +1,38 @@
+@startuml 04_events
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #556677
+skinparam componentStyle rectangle
+skinparam component {
+  BackgroundColor #EEF3FA
+  BorderColor #2C5F8A
+}
+skinparam rectangle {
+  BackgroundColor #FBFDFF
+  BorderColor #888888
+}
+
+title 事件日志数据模型 + 调试开关
+
+package "事件流（每行一条，机器可解析）" {
+  rectangle "**输入逻辑**\n# [input ] t=1.5000  arm.move_pose(0.6, 0.3, 0.25)" as input
+  rectangle "**状态（总是输出）**\n[state] t=1.5500  q=[ …6 个关节变量… ]" as state
+  rectangle "**运动信息（debug=1）**\nmotion: qvel=[ … ]  ee_vel=( x y z ) m/s" as motion
+  rectangle "**关键点世界坐标（debug=1）**\nkeypoints: base / shoulder / elbow / … / ee" as kp
+}
+
+note right of kp
+  关键点由 fk_keypoints 逐时间片算出：
+  out[i] = 各关节与末端在基座系下的世界坐标。
+end note
+
+rectangle "arm.debug(bool)" as dbg #EEF3FA
+dbg --> state : 关闭 → 只打印 [input]+[state]
+dbg --> motion : 开启 → 追加 motion
+dbg --> kp : 开启 → 追加 keypoints
+
+note bottom
+  [input] 行始终输出（执行逻辑可追踪）；
+  debug 只控制"执行步骤"的细节（关键点 + 运动）。
+end note
+@enduml

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机械臂 Phase 1 —— 架构 / 需求 / 性能 / 测试</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161c2b; --panel2: #1c2436;
+    --fg: #dfe5f0; --dim: #93a0b4; --accent: #4da3ff; --line: #26304a;
+    --ok: #3fd08f; --warn: #ffc24d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.7 "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  .hero { padding: 48px 24px 32px; text-align: center; border-bottom: 1px solid var(--line);
+          background: linear-gradient(180deg, #141b2e, #0f1420); }
+  .hero h1 { margin: 0 0 8px; font-size: 28px; }
+  .hero p { margin: 0; color: var(--dim); max-width: 820px; margin-inline: auto; }
+  nav { position: sticky; top: 0; background: rgba(15,20,32,.92); backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--line); padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 14px;
+        justify-content: center; font-size: 14px; }
+  nav a { color: var(--accent); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 80px; }
+  section { margin-top: 40px; }
+  h2 { font-size: 21px; border-left: 4px solid var(--accent); padding-left: 12px; }
+  h3 { font-size: 16px; color: #c8d4e6; margin-top: 22px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .principle { font-size: 18px; text-align: center; padding: 22px; }
+  .principle b { color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; font-size: 14px; }
+  th { background: var(--panel2); color: #c8d4e6; }
+  td.dim, .dim { color: var(--dim); }
+  .ok { color: var(--ok); }
+  code, pre { font-family: "Cascadia Code", Consolas, monospace; }
+  code { background: var(--panel2); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  pre { background: #0b0f18; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px;
+        overflow-x: auto; font-size: 13px; line-height: 1.5; color: #cfe3ff; }
+  figure { margin: 18px 0; text-align: center; }
+  figure img { max-width: 100%; height: auto; background: #fff; border-radius: 8px;
+               border: 1px solid var(--line); }
+  figcaption { color: var(--dim); font-size: 13px; margin-top: 6px; }
+  details { margin: 10px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  details summary { cursor: pointer; padding: 10px 16px; color: var(--accent); font-size: 14px; }
+  details pre { margin: 0; border-radius: 0 0 8px 8px; border: 0; border-top: 1px solid var(--line); }
+  .badge { display: inline-block; background: var(--panel2); border: 1px solid var(--line);
+           border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--dim); }
+  .cta a { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>机械臂仿真 · Phase 1</h1>
+  <p>纯命令行、无窗口的 6-DOF 机械臂。用一段 <b>Lua 脚本</b>驱动机械臂动作；
+  执行过程被记录成<b>事件日志</b>——输入逻辑 + 每个时间片上各关键点的<b>世界坐标</b>
+  与<b>运动信息</b>，可<code>arm.debug(bool)</code> 开关调试。
+  本页覆盖 <b>架构 · 需求 · 性能 · 测试</b>，由 <code>scripts/build_site_robot.py</code> 从源文件自动生成。</p>
+</div>
+
+<nav>
+  <a href="#principle">核心原则</a>
+  <a href="#modules">模块清单</a>
+  <a href="#diagrams">架构图</a>
+  <a href="#requirements">需求</a>
+  <a href="#perf">性能指标</a>
+  <a href="#run">运行与测试</a>
+  <a href="../3d/index.html">← 3D demo 页</a>
+</nav>
+
+<main>
+
+<section id="principle">
+  <h2>核心架构原则</h2>
+  <div class="card principle">
+    <b>纯逻辑可测，IO 只负责打印。</b><br>
+    <span class="dim">运动学（math4 / robot / kinematics / arm）零依赖、零 IO，脱离 Lua 直接 UT；
+    <code>arm</code> 的日志走注入的 <code>arm_printf_fn</code> sink：默认 printf，测试里换成计数函数。</span>
+  </div>
+</section>
+
+<section id="modules">
+  <h2>模块清单</h2>
+  <div class="card">
+    <table>
+      <tr><th>模块</th><th>层</th><th>职责</th><th>依赖</th></tr>
+      <tr><td><code>math4</code></td><td>纯逻辑</td><td>vec3 / 列主序 mat4 / 四元数（含 slerp）</td><td>libm</td></tr>
+      <tr><td><code>robot</code></td><td>纯逻辑</td><td>经典 DH 关节模型 + 限位/home + 内建 6-DOF</td><td>math4</td></tr>
+      <tr><td><code>kinematics</code></td><td>纯逻辑</td><td>FK 全帧 / 几何 Jacobian / DLS 逆解</td><td>math4 / robot</td></tr>
+      <tr><td><code>arm</code></td><td>纯逻辑（无 IO）</td><td>关节空间插值 + 时间片推进 + 事件日志</td><td>kinematics / robot</td></tr>
+      <tr><td><code>lua_bind</code></td><td>IO</td><td>把 <code>arm</code> 暴露成 Lua <code>arm</code> 模块（1-based 关节号）</td><td>arm / Lua</td></tr>
+      <tr><td><code>headless_main</code></td><td>组合根</td><td>main + printf sink + luaL_dofile</td><td>lua_bind / Lua</td></tr>
+      <tr><td><code>Lua 5.4</code></td><td>三方</td><td>内嵌解释器（vendor 于 third_party/lua）</td><td>—</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="diagrams">
+  <h2>架构图（PlantUML）</h2>
+
+  <figure>
+    <img src="../../diagrams/robot/01_architecture.svg" alt="分层架构">
+    <figcaption>01 · 分层架构：纯逻辑层 / IO 脚本层 / 组合根</figcaption>
+  </figure>
+  <details><summary>01_architecture.puml 源文件</summary><pre>{{PUML_01_ARCHITECTURE}}</pre></details>
+
+  <figure>
+    <img src="../../diagrams/robot/02_execution_flow.svg" alt="执行流">
+    <figcaption>02 · 执行流：Lua 命令 → 逆解 → 时间片插值 → 事件日志</figcaption>
+  </figure>
+  <details><summary>02_execution_flow.puml 源文件</summary><pre>{{PUML_02_EXECUTION_FLOW}}</pre></details>
+
+  <figure>
+    <img src="../../diagrams/robot/03_lua_pipeline.svg" alt="Lua→C 调用时序">
+    <figcaption>03 · Lua → C 绑定 → arm → 事件输出的调用时序</figcaption>
+  </figure>
+  <details><summary>03_lua_pipeline.puml 源文件</summary><pre>{{PUML_03_LUA_PIPELINE}}</pre></details>
+
+  <figure>
+    <img src="../../diagrams/robot/04_events.svg" alt="事件数据模型">
+    <figcaption>04 · 事件日志数据模型 + 调试开关</figcaption>
+  </figure>
+  <details><summary>04_events.puml 源文件</summary><pre>{{PUML_04_EVENTS}}</pre></details>
+</section>
+
+<section id="requirements">
+  <h2>需求</h2>
+  <div class="card">
+    <table>
+      <tr><th>编号</th><th>需求</th><th>模块</th><th>状态</th></tr>
+      <tr><td>FR-1</td><td>正运动学：DH 变换 + 全帧 + 末端/关键点世界坐标</td><td>kinematics</td><td class="ok">✅</td></tr>
+      <tr><td>FR-2</td><td>逆运动学：阻尼最小二乘（DLS）+ 关节限位</td><td>kinematics</td><td class="ok">✅</td></tr>
+      <tr><td>FR-3</td><td>几何雅可比（3×N），并做数值差分校验</td><td>kinematics</td><td class="ok">✅</td></tr>
+      <tr><td>FR-4</td><td>DH 数据模型 + 限位 + home + 内建 6-DOF</td><td>robot</td><td class="ok">✅</td></tr>
+      <tr><td>FR-5</td><td>3D 数学原语：vec3 / mat4 / 四元数 slerp</td><td>math4</td><td class="ok">✅</td></tr>
+      <tr><td>FR-6</td><td>运动引擎：关节空间插值 + 时间片 + 速度上限</td><td>arm</td><td class="ok">✅</td></tr>
+      <tr><td>FR-7</td><td>Lua 脚本驱动（home / set / move / pose / step / where）</td><td>lua_bind</td><td class="ok">✅</td></tr>
+      <tr><td>FR-8</td><td>事件输出：输入逻辑 + 每时间片状态 / 关键点坐标 / 运动信息</td><td>arm</td><td class="ok">✅</td></tr>
+      <tr><td>FR-9</td><td>调试开关：<code>arm.debug(bool)</code> 详细 / 精简</td><td>arm</td><td class="ok">✅</td></tr>
+      <tr><td>FR-10</td><td>UT + 微基准（FK/Jacobian/IK 鲁棒性 + 指标）</td><td>tests/robot</td><td class="ok">✅</td></tr>
+      <tr><td>FR-11</td><td>自动化 Web 文档页</td><td>docs/robot</td><td class="ok">✅</td></tr>
+    </table>
+    <p class="dim">完整台账（含非功能需求与验收口径）：<a class="cta" href="requirements.md">requirements.md</a></p>
+  </div>
+</section>
+
+<section id="perf">
+  <h2>性能指标（本机微基准）</h2>
+  <div class="card">
+    <table>
+      <tr><th>对象</th><th>吞吐</th><th>单次耗时</th></tr>
+      <tr><td><code>mat4_mul</code>（4×4 列主序矩阵乘）</td><td>~83 M ops/s</td><td>~12 ns</td></tr>
+      <tr><td><code>quat_slerp</code>（四元数球面插值）</td><td>~20 M ops/s</td><td>~50 ns</td></tr>
+      <tr><td><code>fk_end_position</code>（6-DOF 正运动学）</td><td>~2.1 M ops/s</td><td>~470 ns</td></tr>
+    </table>
+    <p class="dim">随硬件波动；权威数值以 <code>python scripts/build.py robot-test</code> 写出的
+    <code>tests/robot/output.txt</code> 为准（见下方）。</p>
+  </div>
+</section>
+
+<section id="run">
+  <h2>运行与测试</h2>
+  <div class="card">
+    <h3>编译 headless 执行器（内嵌 Lua 5.4）</h3>
+    <pre>python scripts/build.py robot        # -> bin/robot_headless.exe</pre>
+    <h3>运行一段 Lua 脚本驱动机械臂</h3>
+    <pre>./bin/robot_headless.exe examples/robot/scripts/demo.lua
+# 输出：# [input] 行 + 每个时间片的 [state]/keypoints(world)/motion</pre>
+    <h3>单元测试 + 微基准（产出下方 output）</h3>
+    <pre>python scripts/build.py robot-test   # 编译 + 运行 UT，写 tests/robot/output.txt
+python scripts/render_diagrams.py    # 渲染 diagrams/**/*.puml -> svg
+python scripts/build_site_robot.py   # 从模板生成本页 docs/robot/index.html</pre>
+  </div>
+
+  <h3>测试输出（tests/robot/output.txt）</h3>
+  <pre>{{TEST_OUTPUT}}</pre>
+</section>
+
+</main>
+</body>
+</html>
