@@ -52,9 +52,9 @@
 
 | 对象 | 吞吐 | 单次耗时 |
 |---|---|---|
-| `mat4_mul`（4×4 列主序矩阵乘） | ~83 M ops/s | ~12 ns |
+| `mat4_mul`（4×4 列主序矩阵乘） | ~87 M ops/s | ~11 ns |
 | `quat_slerp`（四元数球面插值） | ~20 M ops/s | ~50 ns |
-| `fk_end_position`（6-DOF 正运动学） | ~2.1 M ops/s | ~470 ns |
+| `fk_end_position`（6-DOF 正运动学） | ~2.1 M ops/s | ~490 ns |
 
 > 注：上述为 UCRT64 / 本机相对量级，随硬件波动；权威数值以
 > `python scripts/build.py robot-test` 写出的 `tests/robot/output.txt` 为准。

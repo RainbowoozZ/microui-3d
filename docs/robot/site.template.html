@@ -154,9 +154,9 @@
   <div class="card">
     <table>
       <tr><th>对象</th><th>吞吐</th><th>单次耗时</th></tr>
-      <tr><td><code>mat4_mul</code>（4×4 列主序矩阵乘）</td><td>~83 M ops/s</td><td>~12 ns</td></tr>
+      <tr><td><code>mat4_mul</code>（4×4 列主序矩阵乘）</td><td>~87 M ops/s</td><td>~11 ns</td></tr>
       <tr><td><code>quat_slerp</code>（四元数球面插值）</td><td>~20 M ops/s</td><td>~50 ns</td></tr>
-      <tr><td><code>fk_end_position</code>（6-DOF 正运动学）</td><td>~2.1 M ops/s</td><td>~470 ns</td></tr>
+      <tr><td><code>fk_end_position</code>（6-DOF 正运动学）</td><td>~2.1 M ops/s</td><td>~490 ns</td></tr>
     </table>
     <p class="dim">随硬件波动；权威数值以 <code>python scripts/build.py robot-test</code> 写出的
     <code>tests/robot/output.txt</code> 为准（见下方）。</p>

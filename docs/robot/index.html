@@ -298,9 +298,9 @@ end note
   <div class="card">
     <table>
       <tr><th>对象</th><th>吞吐</th><th>单次耗时</th></tr>
-      <tr><td><code>mat4_mul</code>（4×4 列主序矩阵乘）</td><td>~83 M ops/s</td><td>~12 ns</td></tr>
+      <tr><td><code>mat4_mul</code>（4×4 列主序矩阵乘）</td><td>~87 M ops/s</td><td>~11 ns</td></tr>
       <tr><td><code>quat_slerp</code>（四元数球面插值）</td><td>~20 M ops/s</td><td>~50 ns</td></tr>
-      <tr><td><code>fk_end_position</code>（6-DOF 正运动学）</td><td>~2.1 M ops/s</td><td>~470 ns</td></tr>
+      <tr><td><code>fk_end_position</code>（6-DOF 正运动学）</td><td>~2.1 M ops/s</td><td>~490 ns</td></tr>
     </table>
     <p class="dim">随硬件波动；权威数值以 <code>python scripts/build.py robot-test</code> 写出的
     <code>tests/robot/output.txt</code> 为准（见下方）。</p>
@@ -323,9 +323,9 @@ python scripts/build_site_robot.py   # 从模板生成本页 docs/robot/index.ht
 
   <h3>测试输出（tests/robot/output.txt）</h3>
   <pre>== unit tests: 150 passed, 0 failed ==
-bench mat4_mul   : 2000000 iter, 0.350 s, 5.71 M ops/s, 175.0 ns/op
-bench quat_slerp : 1000000 iter, 0.104 s, 9.62 M ops/s, 104.0 ns/op
-bench fk_ee      : 1000000 iter, 5.112 s, 0.20 M ops/s, 5112.0 ns/op</pre>
+bench mat4_mul   : 2000000 iter, 0.023 s, 86.96 M ops/s, 11.5 ns/op
+bench quat_slerp : 1000000 iter, 0.050 s, 20.00 M ops/s, 50.0 ns/op
+bench fk_ee      : 1000000 iter, 0.486 s, 2.06 M ops/s, 486.0 ns/op</pre>
 </section>
 
 </main>

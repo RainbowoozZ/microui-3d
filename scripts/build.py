@@ -213,7 +213,7 @@ def build_robot_test(gcc: Path, env):
     BIN.mkdir(parents=True, exist_ok=True)
     exe = BIN / "robot_test.exe"
     cmd = [gcc, "-I", EXAMPLES_ROBOT, "-I", TESTS_ROBOT,
-           "-Wall", "-Wextra", "-std=c11",
+           "-Wall", "-Wextra", "-std=c11", "-O2",
            *robot_test_srcs(), "-lm", "-o", exe]
     if not run([str(x) for x in cmd], env):
         return False
