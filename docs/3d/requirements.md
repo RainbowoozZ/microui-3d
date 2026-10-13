@@ -11,7 +11,9 @@
 - `main.c` 里一张 `Module[] g_modules` 注册表完成编排：增 = 加文件 + 一行注册表；
   删 = 删文件 + 一行（+ 可选链接库）。
 - 分层：**纯逻辑层**（math3d / camera / eventlog，零依赖、可 UT）与 **IO 层**
-  （renderer / scene / metrics / ui）严格分离。
+  （renderer / scene / robot3d / metrics / ui）严格分离。`robot3d` 复用
+  `examples/robot` 的纯逻辑核心（math4 / robot / kinematics / arm）+ 内嵌 Lua 5.4，
+  是「IO 模块依赖纯逻辑核心」的示例。
 
 ## 1. 功能需求（FR）
 
@@ -26,6 +28,7 @@
 | FR-7 | 模块化架构：可整体增删、可替换、可改写 | module.h / main | ✅ |
 | FR-8 | 单元测试（UT）+ 微基准，保证鲁棒性并产出性能指标 | tests/3d | ✅ |
 | FR-9 | 架构 / 需求 / 性能 / 测试 一体的 Web 文档页 | docs/3d | ✅ |
+| FR-10 | 3D 场景内渲染 6-DOF 机械臂：加载一段 Lua 脚本驱动动画（关节空间 / IK 路点循环播放） | robot3d | ✅ |
 
 ## 2. 非功能需求（指标）
 

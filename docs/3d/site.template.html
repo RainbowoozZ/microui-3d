@@ -93,6 +93,7 @@
       <tr><td><code>eventlog</code></td><td>纯逻辑</td><td>事件环形缓冲（带时间戳）</td><td>无</td></tr>
       <tr><td><code>renderer</code></td><td>IO</td><td>SDL 窗口 + GL 2D 覆盖层（quad 批处理）</td><td>SDL2 / GL / atlas</td></tr>
       <tr><td><code>scene</code></td><td>IO</td><td>固定功能 3D 场景（轴 / 方块 / 锥桶）</td><td>camera / GL</td></tr>
+      <tr><td><code>robot3d</code></td><td>IO</td><td>Lua 脚本驱动 6-DOF 机械臂（IK 路点循环播放）</td><td>robot 核心 / Lua / GL</td></tr>
       <tr><td><code>metrics</code></td><td>IO</td><td>CPU / RAM / GPU / FPS 指标</td><td>WinAPI / PDH</td></tr>
       <tr><td><code>ui</code></td><td>IO</td><td>microui 面板 + 状态栏 + 输入路由</td><td>renderer / metrics / eventlog / camera</td></tr>
       <tr><td><code>main</code></td><td>组合根</td><td>事件循环 + <code>g_modules[]</code> 注册表编排</td><td>全部</td></tr>
@@ -148,6 +149,7 @@
       <tr><td>FR-7</td><td>模块化架构：可整体增删 / 替换 / 改写</td><td>module.h / main</td><td class="ok">✅</td></tr>
       <tr><td>FR-8</td><td>UT + 微基准（鲁棒性 + 性能指标）</td><td>tests/3d</td><td class="ok">✅</td></tr>
       <tr><td>FR-9</td><td>架构 / 需求 / 性能 / 测试 Web 文档页</td><td>docs/3d</td><td class="ok">✅</td></tr>
+      <tr><td>FR-10</td><td>3D 场景内渲染 6-DOF 机械臂：加载 Lua 脚本驱动动画（关节空间 / IK 路点循环播放）</td><td>robot3d</td><td class="ok">✅</td></tr>
     </table>
     <p class="dim">完整台账（含非功能需求与验收口径）：<a class="cta" href="requirements.md">requirements.md</a></p>
   </div>

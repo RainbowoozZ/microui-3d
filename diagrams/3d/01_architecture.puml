@@ -23,6 +23,7 @@ package "纯逻辑层（零依赖，可 UT）" {
 package "IO / 平台层" {
   component "renderer" as ren <<SDL2 + GL 2D 覆盖层>>
   component "scene" as scn <<固定功能 3D 场景>>
+  component "robot3d" as r3d <<Lua 驱动 6-DOF 机械臂动画>>
   component "metrics" as met <<CPU/RAM/GPU 指标>>
   component "ui" as ui <<microui 面板 + 状态栏>>
 }
@@ -33,6 +34,7 @@ package "组合根 (composition root)" {
 
 main ..> ren : init / flush / present
 main ..> scn : render
+main ..> r3d : init / step / render / shutdown
 main ..> ui  : input / build / draw
 main ..> met : init / step
 ui    ..> met : 读取指标
@@ -46,5 +48,11 @@ note right of main
   模块之间只通过 App 共享态通信，
   各自状态留在自己的 .c 静态变量里。
   增 / 删模块 = 增 / 删一个文件 + 注册表一行。
+end note
+
+note bottom of r3d
+  复用 examples/robot 纯逻辑核心
+  （math4 / robot / kinematics / arm）
+  + 内嵌 Lua 5.4，脚本非阻塞地入队路点。
 end note
 @enduml

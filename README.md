@@ -11,7 +11,7 @@ microui 负责 2D 覆盖层（相机切换 / 转速滑条 / 坐标轴开关）+ 
 
 | 交付物 | 位置 |
 |---|---|
-| 🚀 3D demo（模块化：8 模块 + main 组合根） | [`examples/3d/main.c`](examples/3d/main.c) |
+| 🚀 3D demo（模块化：9 模块 + main 组合根，含 Lua 驱动机械臂动画） | [`examples/3d/main.c`](examples/3d/main.c) |
 | 🧪 单元测试 + 微基准（42 例，零依赖） | [`tests/3d/`](tests/3d/) |
 | 🖼️ 5 张 PlantUML 架构图（源 + SVG） | [`diagrams/3d/`](diagrams/3d/) |
 | 📄 架构 / 需求 / 性能 / 测试 Web 页 | [`docs/3d/index.html`](docs/3d/index.html) |
@@ -74,6 +74,24 @@ Lua 侧暴露 `arm` 模块（关节号 1-based）：`arm.home()` / `arm.set_join
 > 纯逻辑层（`math4` / `robot` / `kinematics` / `arm`）零依赖、零 IO：脱离 Lua 直接可测；
 > `arm` 的事件日志走注入的 sink，默认 `printf`，测试里换成计数函数。
 
+## 3D demo 里的机械臂动画
+
+3D demo 现在也在场景里渲染 6-DOF 机械臂：启动时加载一段 Lua 脚本（默认
+`examples/robot/scripts/demo3d.lua`，用环境变量 `MICROUI_ROBOT_LUA` 覆盖），把
+`home / move_joint / move_q / move_pose / wait` 逐个入队为**关节空间路点**，逐帧
+插值播放并循环。`move_pose(x,y,z)` 用 Y-up 世界坐标（与场景坐标轴一致），**加载时**
+做 DLS 逆解；渲染时把 DH 的 Z-up 基座换成场景的 Y-up。脚本加载失败不致命——机械臂
+停在 home 位姿，demo 照常运行。
+
+```bash
+python scripts/build.py 3d              # 3D demo 已内嵌 Lua 5.4 + 机械臂核心
+./bin/microui_3d_demo.exe               # 场景里的机械臂按脚本循环运动
+MICROUI_ROBOT_LUA=my_script.lua ./bin/microui_3d_demo.exe   # 换一段脚本
+```
+
+> 相比 headless 的 `scripts/demo.lua`，3D 侧的绑定是**非阻塞**的：`move_*` 只入队不
+> 阻塞到收敛，时间片推进交给 `robot3d_step`（每帧调用一次 `arm_step_once`）。
+
 > **操作**：点击 3D 区域（左上角面板之外）进入自由视角——`W/A/S/D` 移动、鼠标转头，
 > `ESC` 退出锁定；左上角面板可切换 透视/顶视/前视/侧视/自由 相机。microui 自带字体图集
 > `atlas.inl` 只有 ASCII 字形，所以面板文案用英文。
@@ -115,9 +133,10 @@ git commit -m "Track microui as a git submodule"
 microui-3d/
 ├── microui/                  # rxi/microui v2.01（vendored / 见上转 submodule）
 ├── examples/3d/              # 模块化 3D demo（math3d/camera/eventlog/metrics/
-│                             #   renderer/scene/ui + main 组合根 + module.h）
+│                             #   renderer/scene/robot3d/ui + main 组合根 + module.h）
 ├── examples/robot/           # 机械臂：math4/robot/kinematics/arm（纯逻辑）
-│                             #   + lua_bind/headless_main（IO）+ scripts/demo.lua
+│                             #   + lua_bind/headless_main（IO）
+│                             #   + scripts/demo.lua、scripts/demo3d.lua
 ├── tests/3d/                 # 单元测试 + 微基准（零依赖，42 例）
 ├── tests/robot/              # 机械臂单元测试 + 微基准（150 例）
 ├── scripts/                  # build / fetch_sdl / fetch_lua / render /
