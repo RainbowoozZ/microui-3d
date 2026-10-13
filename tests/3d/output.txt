@@ -1,0 +1,4 @@
+== unit tests: 42 passed, 0 failed ==
+bench mat_lookat : 2000000 iter, 0.170 s, 11.76 M ops/s, 85.0 ns/op
+bench cam_fly    : 2000000 iter, 0.046 s, 43.48 M ops/s, 23.0 ns/op
+bench evlog_push : 200000 iter, 0.092 s, 2.17 M ops/s, 460.0 ns/op
