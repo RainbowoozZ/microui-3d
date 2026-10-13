@@ -75,6 +75,7 @@ int main(int argc, char **argv) {
   app.cam = 0;
   app.fly_active = 0;
   app.show_axes = 1;
+  app.show_primitives = 1;
   app.spin_speed = 45.0f;
   app.angle = 0.0f;
   app.width = 900;

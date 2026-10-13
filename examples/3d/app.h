@@ -24,6 +24,7 @@ typedef struct App {
   int   cam;           /* 0..3 fixed, 4 = free-fly (CAM_FLY_INDEX) */
   int   fly_active;    /* mouse captured */
   int   show_axes;
+  int   show_primitives; /* cube + cone on/off */
   float spin_speed;    /* cube rotation, degrees per second */
   float angle;         /* cube rotation accumulator */
 } App;

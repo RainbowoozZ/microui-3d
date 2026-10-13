@@ -17,7 +17,7 @@ static mu_Rect s_ui_rect     = { 10,  10, 260, 360 };
 static mu_Rect s_events_rect = { 280, 10, 340, 300 };
 
 /* last-logged values, to emit one event per transition */
-static int   s_last_cam = 0, s_last_fly = 0, s_last_axes = 1;
+static int   s_last_cam = 0, s_last_fly = 0, s_last_axes = 1, s_last_prims = 1;
 static float s_last_speed = 45.0f;
 static Uint64 s_start = 0;
 
@@ -57,6 +57,8 @@ static void panel_camera(App *app) {
 
     mu_layout_row(ctx, 1, (int[]) { -1 }, 0);
     mu_checkbox(ctx, "Show axes", &app->show_axes);
+    mu_layout_row(ctx, 1, (int[]) { -1 }, 0);
+    mu_checkbox(ctx, "Show cube/cone", &app->show_primitives);
 
     mu_layout_row(ctx, 1, (int[]) { -1 }, 0);
     sprintf(buf, "Cam: %s%s", cam_name(app->cam),
@@ -97,6 +99,10 @@ static void detect_events(App *app) {
   if (app->show_axes != s_last_axes) {
     s_last_axes = app->show_axes;
     evlog_push_at(now_sec(), "axes %s", app->show_axes ? "ON" : "OFF");
+  }
+  if (app->show_primitives != s_last_prims) {
+    s_last_prims = app->show_primitives;
+    evlog_push_at(now_sec(), "primitives %s", app->show_primitives ? "ON" : "OFF");
   }
   if (fabsf(app->spin_speed - s_last_speed) >= 10.0f) {
     s_last_speed = app->spin_speed;

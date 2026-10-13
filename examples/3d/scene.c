@@ -82,16 +82,18 @@ void scene_render(App *app) {
 
   if (app->show_axes) { draw_axes(); }
 
-  glPushMatrix();
-  glRotatef(app->angle, 0, 1, 0);
-  glRotatef(18.0f, 1, 0, 0);
-  draw_cube();
-  glPopMatrix();
+  if (app->show_primitives) {
+    glPushMatrix();
+    glRotatef(app->angle, 0, 1, 0);
+    glRotatef(18.0f, 1, 0, 0);
+    draw_cube();
+    glPopMatrix();
 
-  glPushMatrix();
-  glTranslatef(2.2f, 0, 0);
-  draw_cone();
-  glPopMatrix();
+    glPushMatrix();
+    glTranslatef(2.2f, 0, 0);
+    draw_cone();
+    glPopMatrix();
+  }
 
   glDisable(GL_DEPTH_TEST);
 }

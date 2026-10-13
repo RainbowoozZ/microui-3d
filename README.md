@@ -98,7 +98,7 @@ MICROUI_ROBOT_LUA=my_script.lua ./bin/microui_3d_demo.exe   # 换一段脚本
 >
 > **状态栏**：实时 FPS、CPU 占用、DDR 总量、本程序内存、GPU 使用率（Windows API，
 > 需 `-lpsapi -lpdh`；GPU 计数器不可用时显示 `N/A`）。**事件历史栏**记录相机切换 /
-> 鼠标锁定进出 / 转速 / 坐标轴开关。
+> 鼠标锁定进出 / 转速 / 坐标轴 / 方块锥桶开关。
 
 ## 重新生成图表与文档页
 
