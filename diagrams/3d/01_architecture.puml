@@ -24,6 +24,7 @@ package "IO / 平台层" {
   component "renderer" as ren <<SDL2 + GL 2D 覆盖层>>
   component "scene" as scn <<固定功能 3D 场景>>
   component "robot3d" as r3d <<Lua 驱动 6-DOF 机械臂动画>>
+  component "term" as trm <<终端 REPL：后台读 stdin，主线程 eval>>
   component "metrics" as met <<CPU/RAM/GPU 指标>>
   component "ui" as ui <<microui 面板 + 状态栏>>
 }
@@ -35,6 +36,8 @@ package "组合根 (composition root)" {
 main ..> ren : init / flush / present
 main ..> scn : render
 main ..> r3d : init / step / render / shutdown
+main ..> trm : init / step / shutdown
+trm  ..> r3d : robot3d_exec(行)
 main ..> ui  : input / build / draw
 main ..> met : init / step
 ui    ..> met : 读取指标

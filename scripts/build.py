@@ -49,6 +49,7 @@ DEMO3D_SRCS = [
     EXAMPLES_3D / "renderer.c",
     EXAMPLES_3D / "scene.c",
     EXAMPLES_3D / "robot3d.c",
+    EXAMPLES_3D / "term.c",
     EXAMPLES_3D / "camera.c",
     EXAMPLES_3D / "math3d.c",
     EXAMPLES_3D / "eventlog.c",
@@ -86,6 +87,7 @@ def lua_srcs() -> list[Path]:
 HEADLESS_SRCS = [
     *ROBOT_CORE_SRCS,
     EXAMPLES_ROBOT / "lua_bind.c",
+    EXAMPLES_ROBOT / "lua_repl.c",
     EXAMPLES_ROBOT / "headless_main.c",
 ]
 
@@ -171,7 +173,8 @@ def build_3d(gcc: Path, sdl: Path, env):
         lib += ["-L", d]
     # robot3d pulls in the robot pure core + embedded Lua 5.4 alongside the 3D
     # modules; add their sources + -lm here so the demo links the whole chain.
-    cmd = [gcc, "-std=c11", *inc, *lib, *DEMO3D_SRCS, *ROBOT_CORE_SRCS, *lua_srcs(),
+    cmd = [gcc, "-std=c11", *inc, *lib, *DEMO3D_SRCS, *ROBOT_CORE_SRCS,
+           EXAMPLES_ROBOT / "lua_repl.c", *lua_srcs(),
            "-lmingw32", "-lSDL2main", "-lSDL2", "-lopengl32",
            "-lpsapi", "-lpdh", "-lm",
            "-o", BIN / "microui_3d_demo.exe"]

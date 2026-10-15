@@ -31,6 +31,7 @@
 #include "lua.h"
 #include "lauxlib.h"
 #include "lualib.h"
+#include "lua_repl.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -313,6 +314,15 @@ void robot3d_step(App *app, float dt) {
 void robot3d_shutdown(App *app) {
   (void)app;
   if (s_L) { lua_close(s_L); s_L = NULL; }
+}
+
+/* ---- live REPL hook (driven by term.c) ---- */
+/* robot3d owns the Lua state; term.c only feeds text in. Evaluate one line
+** as a full REPL statement/expression and print the outcome. */
+
+int robot3d_exec(const char *code) {
+  if (!s_L || !s_ready) { return -1; }
+  return lua_repl_eval(s_L, code);
 }
 
 /* ---- rendering ---- */

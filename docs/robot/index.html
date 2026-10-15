@@ -94,7 +94,8 @@
       <tr><td><code>kinematics</code></td><td>纯逻辑</td><td>FK 全帧 / 几何 Jacobian / DLS 逆解</td><td>math4 / robot</td></tr>
       <tr><td><code>arm</code></td><td>纯逻辑（无 IO）</td><td>关节空间插值 + 时间片推进 + 事件日志</td><td>kinematics / robot</td></tr>
       <tr><td><code>lua_bind</code></td><td>IO</td><td>把 <code>arm</code> 暴露成 Lua <code>arm</code> 模块（1-based 关节号）</td><td>arm / Lua</td></tr>
-      <tr><td><code>headless_main</code></td><td>组合根</td><td>main + printf sink + luaL_dofile</td><td>lua_bind / Lua</td></tr>
+      <tr><td><code>headless_main</code></td><td>组合根</td><td>main + printf sink + luaL_dofile + `-i` REPL</td><td>lua_bind / lua_repl / Lua</td></tr>
+      <tr><td><code>lua_repl</code></td><td>IO</td><td>单行 REPL 求值器（表达式/语句，打印结果）</td><td>Lua</td></tr>
       <tr><td><code>Lua 5.4</code></td><td>三方</td><td>内嵌解释器（vendor 于 third_party/lua）</td><td>—</td></tr>
     </table>
   </div>
@@ -132,13 +133,15 @@ package &quot;纯逻辑层（零依赖，可 UT，无 IO）&quot; {
 
 package &quot;IO / 脚本层&quot; {
   component &quot;lua_bind&quot; as lua &lt;&lt;把 arm 暴露成 Lua `arm` 模块&gt;&gt;
-  component &quot;headless_main&quot; as head &lt;&lt;main + printf sink&gt;&gt;
+  component &quot;headless_main&quot; as head &lt;&lt;main + printf sink + `-i` REPL&gt;&gt;
+  component &quot;lua_repl&quot; as repl &lt;&lt;单行 REPL 求值器（表达式/语句）&gt;&gt;
   component &quot;Lua 5.4 (vendored)&quot; as vm &lt;&lt;third_party/lua，内嵌&gt;&gt;
 }
 
 head ..&gt; lua : luaL_requiref(&quot;arm&quot;)
 head ..&gt; vm  : newstate / dofile
 head ..&gt; arm : set_output(printf sink)
+head ..&gt; repl : lua_repl_eval(行)（-i 模式）
 lua ..&gt; arm : home / set_joint / move_pose / step / …
 arm ..&gt; kin : fk_keypoints / jacobian / ik_solve
 arm ..&gt; robot : 读取/写入 q、限位、home
@@ -288,6 +291,7 @@ end note
       <tr><td>FR-9</td><td>调试开关：<code>arm.debug(bool)</code> 详细 / 精简</td><td>arm</td><td class="ok">✅</td></tr>
       <tr><td>FR-10</td><td>UT + 微基准（FK/Jacobian/IK 鲁棒性 + 指标）</td><td>tests/robot</td><td class="ok">✅</td></tr>
       <tr><td>FR-11</td><td>自动化 Web 文档页</td><td>docs/robot</td><td class="ok">✅</td></tr>
+      <tr><td>FR-12</td><td>交互式 REPL（<code>-i</code>）：单行读入/求值，实时逐条驱动机械臂</td><td>lua_bind / lua_repl</td><td class="ok">✅</td></tr>
     </table>
     <p class="dim">完整台账（含非功能需求与验收口径）：<a class="cta" href="requirements.md">requirements.md</a></p>
   </div>
@@ -315,6 +319,9 @@ end note
     <h3>运行一段 Lua 脚本驱动机械臂</h3>
     <pre>./bin/robot_headless.exe examples/robot/scripts/demo.lua
 # 输出：# [input] 行 + 每个时间片的 [state]/keypoints(world)/motion</pre>
+    <h3>交互式 REPL（实时逐条驱动）</h3>
+    <pre>./bin/robot_headless.exe -i            # 直接进入 REPL
+./bin/robot_headless.exe -i demo.lua   # 先跑 demo.lua，再进入 REPL</pre>
     <h3>单元测试 + 微基准（产出下方 output）</h3>
     <pre>python scripts/build.py robot-test   # 编译 + 运行 UT，写 tests/robot/output.txt
 python scripts/render_diagrams.py    # 渲染 diagrams/**/*.puml -> svg
@@ -323,9 +330,9 @@ python scripts/build_site_robot.py   # 从模板生成本页 docs/robot/index.ht
 
   <h3>测试输出（tests/robot/output.txt）</h3>
   <pre>== unit tests: 150 passed, 0 failed ==
-bench mat4_mul   : 2000000 iter, 0.023 s, 86.96 M ops/s, 11.5 ns/op
+bench mat4_mul   : 2000000 iter, 0.024 s, 83.33 M ops/s, 12.0 ns/op
 bench quat_slerp : 1000000 iter, 0.050 s, 20.00 M ops/s, 50.0 ns/op
-bench fk_ee      : 1000000 iter, 0.486 s, 2.06 M ops/s, 486.0 ns/op</pre>
+bench fk_ee      : 1000000 iter, 0.473 s, 2.11 M ops/s, 473.0 ns/op</pre>
 </section>
 
 </main>

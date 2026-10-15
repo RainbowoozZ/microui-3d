@@ -38,6 +38,7 @@
 | FR-9 | 调试开关：`arm.debug(bool)` 切换详细（关键点+运动）/ 精简（状态行） | arm | ✅ |
 | FR-10 | 单元测试 + 微基准，校验 FK/Jacobian/IK 鲁棒性并产出指标 | tests/robot | ✅ |
 | FR-11 | 自动化 Web 文档页（架构 / 需求 / 性能 / 测试） | docs/robot | ✅ |
+| FR-12 | 交互式 REPL（`-i`）：单行读入/求值，实时逐条驱动机械臂 | lua_bind / lua_repl | ✅ |
 
 ## 3. 非功能需求
 
@@ -64,6 +65,7 @@
 - `python scripts/build.py robot` 编译出 `bin/robot_headless.exe`（内嵌 Lua 5.4）。
 - `bin/robot_headless.exe examples/robot/scripts/demo.lua` 打印完整事件日志：`[input]` 行 +
   每个时间片的 `[state]` + `keypoints (world)` + `motion`，切换 `arm.debug` 生效。
+- `bin/robot_headless.exe -i [script]` 进入交互式 REPL，逐条命令实时驱动机械臂。
 - `python scripts/build.py robot-test` → **0 失败**，并输出三项微基准。
 - `python scripts/render_diagrams.py` 渲染含 `diagrams/robot/` 的 `*.puml`。
 - `python scripts/build_site_robot.py` 生成 `docs/robot/index.html`，无未解析占位符。

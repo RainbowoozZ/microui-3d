@@ -23,13 +23,15 @@ package "纯逻辑层（零依赖，可 UT，无 IO）" {
 
 package "IO / 脚本层" {
   component "lua_bind" as lua <<把 arm 暴露成 Lua `arm` 模块>>
-  component "headless_main" as head <<main + printf sink>>
+  component "headless_main" as head <<main + printf sink + `-i` REPL>>
+  component "lua_repl" as repl <<单行 REPL 求值器（表达式/语句）>>
   component "Lua 5.4 (vendored)" as vm <<third_party/lua，内嵌>>
 }
 
 head ..> lua : luaL_requiref("arm")
 head ..> vm  : newstate / dofile
 head ..> arm : set_output(printf sink)
+head ..> repl : lua_repl_eval(行)（-i 模式）
 lua ..> arm : home / set_joint / move_pose / step / …
 arm ..> kin : fk_keypoints / jacobian / ik_solve
 arm ..> robot : 读取/写入 q、限位、home

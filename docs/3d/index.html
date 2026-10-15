@@ -94,6 +94,7 @@
       <tr><td><code>renderer</code></td><td>IO</td><td>SDL 窗口 + GL 2D 覆盖层（quad 批处理）</td><td>SDL2 / GL / atlas</td></tr>
       <tr><td><code>scene</code></td><td>IO</td><td>固定功能 3D 场景（轴 / 方块 / 锥桶）</td><td>camera / GL</td></tr>
       <tr><td><code>robot3d</code></td><td>IO</td><td>Lua 脚本驱动 6-DOF 机械臂（IK 路点循环播放）</td><td>robot 核心 / Lua / GL</td></tr>
+      <tr><td><code>term</code></td><td>IO</td><td>终端 REPL：后台线程读 stdin，主线程逐行交给 robot3d</td><td>robot3d / SDL</td></tr>
       <tr><td><code>metrics</code></td><td>IO</td><td>CPU / RAM / GPU / FPS 指标</td><td>WinAPI / PDH</td></tr>
       <tr><td><code>ui</code></td><td>IO</td><td>microui 面板 + 状态栏 + 输入路由</td><td>renderer / metrics / eventlog / camera</td></tr>
       <tr><td><code>main</code></td><td>组合根</td><td>事件循环 + <code>g_modules[]</code> 注册表编排</td><td>全部</td></tr>
@@ -134,6 +135,7 @@ package &quot;IO / 平台层&quot; {
   component &quot;renderer&quot; as ren &lt;&lt;SDL2 + GL 2D 覆盖层&gt;&gt;
   component &quot;scene&quot; as scn &lt;&lt;固定功能 3D 场景&gt;&gt;
   component &quot;robot3d&quot; as r3d &lt;&lt;Lua 驱动 6-DOF 机械臂动画&gt;&gt;
+  component &quot;term&quot; as trm &lt;&lt;终端 REPL：后台读 stdin，主线程 eval&gt;&gt;
   component &quot;metrics&quot; as met &lt;&lt;CPU/RAM/GPU 指标&gt;&gt;
   component &quot;ui&quot; as ui &lt;&lt;microui 面板 + 状态栏&gt;&gt;
 }
@@ -145,6 +147,8 @@ package &quot;组合根 (composition root)&quot; {
 main ..&gt; ren : init / flush / present
 main ..&gt; scn : render
 main ..&gt; r3d : init / step / render / shutdown
+main ..&gt; trm : init / step / shutdown
+trm  ..&gt; r3d : robot3d_exec(行)
 main ..&gt; ui  : input / build / draw
 main ..&gt; met : init / step
 ui    ..&gt; met : 读取指标
@@ -314,6 +318,7 @@ end note
       <tr><td>FR-8</td><td>UT + 微基准（鲁棒性 + 性能指标）</td><td>tests/3d</td><td class="ok">✅</td></tr>
       <tr><td>FR-9</td><td>架构 / 需求 / 性能 / 测试 Web 文档页</td><td>docs/3d</td><td class="ok">✅</td></tr>
       <tr><td>FR-10</td><td>3D 场景内渲染 6-DOF 机械臂：加载 Lua 脚本驱动动画（关节空间 / IK 路点循环播放）</td><td>robot3d</td><td class="ok">✅</td></tr>
+      <tr><td>FR-11</td><td>终端实时交互：后台线程读 stdin，主线程逐行执行 Lua 命令驱动机械臂</td><td>term / robot3d</td><td class="ok">✅</td></tr>
     </table>
     <p class="dim">完整台账（含非功能需求与验收口径）：<a class="cta" href="requirements.md">requirements.md</a></p>
   </div>
@@ -350,7 +355,8 @@ end note
   <div class="card">
     <h3>编译与运行</h3>
     <pre>python scripts/build.py 3d          # 编译 3D demo（模块化）
-./bin/microui_3d_demo.exe            # 运行：ESC 退出锁定，关窗退出</pre>
+./bin/microui_3d_demo.exe            # 运行：ESC 退出锁定，关窗退出
+# 在启动它的终端里键入 arm 命令（如 arm.move_pose(0.5,0.4,0.2)）实时驱动机械臂</pre>
     <h3>单元测试 + 微基准（产出下方 output）</h3>
     <pre>python scripts/build.py test        # 编译 + 运行 UT，写 tests/3d/output.txt
 python scripts/render_diagrams.py    # 渲染 diagrams/**/*.puml -> svg
@@ -359,9 +365,9 @@ python scripts/build_site_3d.py      # 从模板生成本页 docs/3d/index.html<
 
   <h3>测试输出（tests/3d/output.txt）</h3>
   <pre>== unit tests: 42 passed, 0 failed ==
-bench mat_lookat : 2000000 iter, 0.170 s, 11.76 M ops/s, 85.0 ns/op
+bench mat_lookat : 2000000 iter, 0.171 s, 11.70 M ops/s, 85.5 ns/op
 bench cam_fly    : 2000000 iter, 0.046 s, 43.48 M ops/s, 23.0 ns/op
-bench evlog_push : 200000 iter, 0.092 s, 2.17 M ops/s, 460.0 ns/op</pre>
+bench evlog_push : 200000 iter, 0.091 s, 2.20 M ops/s, 455.0 ns/op</pre>
 </section>
 
 </main>

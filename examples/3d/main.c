@@ -28,6 +28,7 @@
 #include "renderer.h"
 #include "scene.h"
 #include "robot3d.h"
+#include "term.h"
 #include "ui.h"
 #include "microui.h"
 
@@ -57,6 +58,7 @@ const Module g_modules[] = {
   { "metrics",  m_metrics_init,  m_metrics_step,  NULL,             m_metrics_shutdown  },
   { "scene",    NULL,            NULL,            m_scene_render,   NULL                },
   { "robot3d",  robot3d_init,    robot3d_step,    robot3d_render,   robot3d_shutdown    },
+  { "term",     term_init,       term_step,       NULL,             term_shutdown       },
   { "ui",       m_ui_init,       m_ui_step,       m_ui_render,      NULL                },
   { "renderer", m_renderer_init, NULL,            m_renderer_render,m_renderer_shutdown },
   { NULL, NULL, NULL, NULL, NULL },
